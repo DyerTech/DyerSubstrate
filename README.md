@@ -17,15 +17,18 @@ This workspace integrates source artifacts actually available for Phases 3, 4, 6
 | dyersubstrateos-commercial | 0.6.1 | Feature entitlements, admission evaluation, deterministic quotes |
 | dyersubstrateos-continuity | 0.7.1 | Critical-reserve planning, constrained recovery workflow, canonical assurance receipt encoding |
 
-Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz; CI restores it and runs scripts/apply_source_fixes.py before compilation.
+Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz.
 
-## Build and test
+## Restore, build, and test
 
+The source archive is SHA-256 verified and safely restored before compilation:
+
+    python scripts/restore_workspace.py
     cargo fmt --all
     cargo test --workspace --all-targets
     cargo clippy --workspace --all-targets
 
-CI runs formatting, tests, and Clippy on Linux and Windows runners. A successful CI run is required before promoting this candidate.
+CI runs formatting, tests, and Clippy on Linux x64, Windows x64, and Windows ARM64. See docs/CI-RESULTS.md for the completed verification record.
 
 ## Security boundaries
 
@@ -36,7 +39,7 @@ CI runs formatting, tests, and Clippy on Linux and Windows runners. A successful
 - Capacity decisions require a durable atomic scheduler/reservation authority to prevent stale-snapshot over-admission.
 - The operations ledger is process-local and volatile until integrated with a reviewed DyerState adapter.
 
-This is an integration candidate, not a production release. Compiler, unit-test, Clippy, ARM64 Windows, concurrency stress, fuzz, fault-injection, security review, and deployment results must be recorded as actual evidence.
+This is an integration candidate, not a production release. Device-specific OEM behavior, crash recovery, distributed consensus, persistence, authorization, signing, security review, and deployment remain separate acceptance gates.
 
 ## IP notice
 

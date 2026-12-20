@@ -29,10 +29,8 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Restore integrated source bundle
-        run: python -c "import tarfile; tarfile.open('artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz', 'r:xz').extractall('.', filter='data')"
-      - name: Apply verified fail-safe correction
-        run: python scripts/apply_source_fixes.py
+      - name: Verify and restore integrated source bundle
+        run: python scripts/restore_workspace.py
       - name: Format workspace
         run: cargo fmt --all
       - name: Compile and run all tests
