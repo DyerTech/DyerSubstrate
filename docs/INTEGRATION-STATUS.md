@@ -12,7 +12,7 @@
 - Phase 2 protocol/graph core package is not present in the active source artifacts. Recover its authoritative source before integrating core protocol APIs.
 
 ## Defects corrected
-0. GitHub CI exposed a missing Debug implementation on the bulkhead state and deprecation warnings on atomic fetch_update; the checked-CAS correction and regression test are carried as a patch overlay and applied by CI before compilation.
+0. GitHub CI exposed a missing Debug implementation on the bulkhead state and deprecation warnings on atomic fetch_update. The idempotent source-correction script adds the Debug implementation, replaces wrapping/deprecated atomic updates with checked compare-exchange loops, and adds an overflow regression test before compilation.
 1. Fail-safe safety sequence, checkpoint ID, and audit sequence use checked atomic updates rather than wrapping arithmetic. Zero-capacity audit buffers do not consume a sequence.
 2. Rollback completion replaces a caller-supplied Boolean with an explicit RestoreVerifier adapter contract. Trust still depends on the configured adapter; this is not cryptographic proof.
 3. Tenant plan revisions cannot lower quota below settled plus reserved usage.

@@ -17,7 +17,7 @@ This workspace integrates source artifacts actually available for Phases 3, 4, 6
 | dyersubstrateos-commercial | 0.6.1 | Feature entitlements, admission evaluation, deterministic quotes |
 | dyersubstrateos-continuity | 0.7.1 | Critical-reserve planning, constrained recovery workflow, canonical assurance receipt encoding |
 
-Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz; CI restores it and applies the reviewed source correction in patches/failsafe-compile-fix.patch before compilation.
+Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz; CI restores it and runs scripts/apply_source_fixes.py before compilation.
 
 ## Build and test
 
