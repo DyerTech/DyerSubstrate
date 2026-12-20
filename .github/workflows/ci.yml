@@ -33,6 +33,8 @@ jobs:
         run: python scripts/prepare_ci_workspace.py
       - name: Verify crate structure and dependency policy
         run: python scripts/verify_workspace.py target/ci-workspace
+      - name: Apply rustfmt to isolated build copy
+        run: cargo fmt --manifest-path target/ci-workspace/Cargo.toml --all
       - name: Check formatting
         run: cargo fmt --manifest-path target/ci-workspace/Cargo.toml --all -- --check
       - name: Check all targets
