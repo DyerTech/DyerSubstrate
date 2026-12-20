@@ -2,7 +2,7 @@
 
 **Dyer-Tech proprietary engineering repository**  
 Owner/authorship assertion: Matt Dyer / Dyer-Tech  
-Integration candidate: `0.7.1-rc.1`  
+Integration candidate: 0.7.1-rc.1  
 Rust edition: 2021  
 Runtime dependencies: none declared
 
@@ -12,20 +12,18 @@ This workspace integrates source artifacts actually available for Phases 3, 4, 6
 
 | Crate | Increment | Responsibility |
 |---|---:|---|
-| `dyer-substrateos-failsafe` | 0.3.1 | Process-local safety state, bulkhead permits, rollback lease coordination, bounded telemetry |
-| `dyersubstrateos-operations` | 0.4.1 | Tenant quota reservation, usage metering, settlement arithmetic |
-| `dyersubstrateos-commercial` | 0.6.1 | Feature entitlements, admission evaluation, deterministic quotes |
-| `dyersubstrateos-continuity` | 0.7.1 | Critical-reserve planning, constrained recovery workflow, canonical assurance receipt encoding |
+| dyer-substrateos-failsafe | 0.3.1 | Process-local safety state, bulkhead permits, rollback lease coordination, bounded telemetry |
+| dyersubstrateos-operations | 0.4.1 | Tenant quota reservation, usage metering, settlement arithmetic |
+| dyersubstrateos-commercial | 0.6.1 | Feature entitlements, admission evaluation, deterministic quotes |
+| dyersubstrateos-continuity | 0.7.1 | Critical-reserve planning, constrained recovery workflow, canonical assurance receipt encoding |
 
-Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in `artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz`; CI restores it before compilation.
+Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz; CI restores it and applies the reviewed source correction in patches/failsafe-compile-fix.patch before compilation.
 
 ## Build and test
 
-```powershell
-cargo fmt --all
-cargo test --workspace --all-targets
-cargo clippy --workspace --all-targets
-```
+    cargo fmt --all
+    cargo test --workspace --all-targets
+    cargo clippy --workspace --all-targets
 
 CI runs formatting, tests, and Clippy on Linux and Windows runners. A successful CI run is required before promoting this candidate.
 
@@ -42,4 +40,4 @@ This is an integration candidate, not a production release. Compiler, unit-test,
 
 ## IP notice
 
-Copyright (c) 2026 Matt Dyer / Dyer-Tech. All rights reserved. This notice records a rights assertion; it does not independently establish patentability, novelty, freedom to operate, or legal chain of title. See `docs/IP-PROVENANCE.md`.
+Copyright (c) 2026 Matt Dyer / Dyer-Tech. All rights reserved. This notice records a rights assertion; it does not independently establish patentability, novelty, freedom to operate, or legal chain of title. See docs/IP-PROVENANCE.md.

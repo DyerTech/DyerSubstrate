@@ -1,0 +1,78 @@
+--- a/crates/failsafe/src/lib.rs
++++ b/crates/failsafe/src/lib.rs
+@@ -9,6 +9,19 @@
+ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+ use std::time::{SystemTime, UNIX_EPOCH};
+ 
++/// Atomically reserves one monotonically increasing identifier without wraparound.
++/// Returns the previous value; leaves the counter unchanged at u64::MAX.
++fn checked_atomic_increment(counter: &AtomicU64) -> Result<u64, ()> {
++    let mut current = counter.load(Ordering::Acquire);
++    loop {
++        let next = current.checked_add(1).ok_or(())?;
++        match counter.compare_exchange_weak(current, next, Ordering::AcqRel, Ordering::Acquire) {
++            Ok(_) => return Ok(current),
++            Err(observed) => current = observed,
++        }
++    }
++}
++
+ #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+ #[repr(u8)]
+ pub enum SafetyLevel {
+@@ -64,7 +77,7 @@
+             }
+             _ => {}
+         }
+-        let previous = self.sequence.fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| value.checked_add(1))
++        let previous = checked_atomic_increment(&self.sequence)
+             .map_err(|_| TransitionError::SequenceExhausted)?;
+         *current = target;
+         Ok(previous + 1)
+@@ -74,7 +87,7 @@
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub enum BulkheadError { Disabled, Saturated, LockPoisoned }
+ 
+-#[derive(Default)]
++#[derive(Debug, Default)]
+ struct BulkheadState { active: usize, rejected: u64, total: u64 }
+ 
+ /// RAII concurrency limiter. The guard owns the same counter as the limiter,
+@@ -156,7 +169,7 @@
+     }
+     pub fn checkpoint(&self, description: impl Into<String>) -> Result<u64, RollbackError> {
+         if self.capacity == 0 { return Err(RollbackError::NotFound); }
+-        let id = self.next_id.fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| value.checked_add(1))
++        let id = checked_atomic_increment(&self.next_id)
+             .map_err(|_| RollbackError::IdExhausted)?;
+         let cp = Checkpoint { id, created_ms: now_ms(), description: description.into(), verified: false };
+         let mut points = self.points.lock().map_err(|_| RollbackError::LockPoisoned)?;
+@@ -245,7 +258,7 @@
+     pub fn append(&self, category: impl Into<String>, actor: impl Into<String>, detail: impl Into<String>) -> Result<u64, &'static str> {
+         if self.capacity == 0 { return Err("audit buffer capacity is zero"); }
+         let mut records = self.records.lock().map_err(|_| "audit buffer lock poisoned")?;
+-        let seq = self.next.fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| value.checked_add(1))
++        let seq = checked_atomic_increment(&self.next)
+             .map_err(|_| "audit buffer sequence exhausted")?;
+         let record = AuditRecord { sequence: seq, timestamp_ms: now_ms(), category: category.into(), actor: actor.into(), detail: detail.into() };
+         records.push_back(record);
+@@ -260,3 +273,19 @@
+ fn now_ms() -> u128 {
+     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()
+ }
++
++
++#[cfg(test)]
++mod atomic_counter_tests {
++    use super::*;
++
++    #[test]
++    fn checked_atomic_increment_never_wraps() {
++        let counter = AtomicU64::new(u64::MAX);
++        assert!(checked_atomic_increment(&counter).is_err());
++        assert_eq!(counter.load(Ordering::Acquire), u64::MAX);
++        let normal = AtomicU64::new(41);
++        assert_eq!(checked_atomic_increment(&normal), Ok(41));
++        assert_eq!(normal.load(Ordering::Acquire), 42);
++    }
++}
