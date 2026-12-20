@@ -9,7 +9,7 @@
 
 | Crate | Scope |
 |---|---|
-| `dyersubstrateos-core` | Bounded tensor shapes, f32 tensor construction/add/ReLU/matmul, validated compute-graph IR |
+| `dyersubstrateos-core` | Bounded tensor shapes, f32 tensor construction/add/ReLU/matmul, validated compute-graph IR with deterministic f32 CPU execution for Add/MatMul/ReLU |
 | `dyersubstrateos-protocol` | Versioned binary frame codec with strict size, length, version, and message-kind validation |
 | `dyer-substrateos-failsafe` | Process-local safety state, bulkhead permits, rollback lease/verifier contract, bounded telemetry |
 | `dyersubstrateos-operations` | Process-local tenant quota reservations and usage metering |
@@ -34,7 +34,7 @@ CI runs on Linux x64, Windows x64, and Windows ARM64.
 
 ## Explicit non-claims
 
-The protocol crate implements framing and message-kind validation only. It does not implement a listener, peer authentication, encryption, replay defense, request dispatch, or complete graph serialization. The core crate implements f32 CPU reference tensor primitives and graph validation only. It does not implement the full HAL, accelerator backends, precision controller, sparse kernels, simulator, automatic differentiation, optimizer, tokenizer, or model runtime.
+The protocol crate implements framing and message-kind validation only. It does not implement a listener, peer authentication, encryption, replay defense, request dispatch, or complete graph serialization. The core crate implements f32 CPU reference tensor primitives and Add/MatMul/ReLU graph execution. It does not implement the full HAL, accelerator backends, precision controller, sparse kernels, simulator, automatic differentiation, optimizer, tokenizer, or model runtime.
 
 The six crates are not yet a complete DyerSubstrateOS service. Missing production integrations include durable DyerState transactions, DYID authentication, DyerGov authorization, DyBridge-controlled external boundaries, scheduler/placement/dispatch, authenticated mesh, distributed consensus/fencing, model registry/serving, federated training, service APIs/UI, deployment installers, signed release artifacts, and device-level recovery validation.
 

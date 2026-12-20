@@ -4,13 +4,13 @@ Status vocabulary: **Implemented** = source present in repository or verified so
 
 | Area | Source | CI | Security | Deployment |
 |---|---|---|---|---|
-| Phase 1 core tensor/shape/graph validation | Implemented | Pending current commit | Not accepted | Not deployed |
-| Phase 2 binary frame codec | Implemented | Pending current commit | Not accepted | Not deployed |
-| Phase 3 fail-safe primitives | Verified archive source | Pending current commit | Not accepted | Not deployed |
-| Phase 4 operations/metering | Verified archive source | Pending current commit | Not accepted | Not deployed |
-| Phase 5 CI and verification | Implemented | Pending current commit | Not accepted | Not deployed |
-| Phase 6 commercial admission | Verified archive source | Pending current commit | Not accepted | Not deployed |
-| Phase 7 continuity planning | Verified archive source | Pending current commit | Not accepted | Not deployed |
+| Phase 1 core tensor/shape/f32 graph execution | Implemented | CI verified on commit 853e16f | Not accepted | Not deployed |
+| Phase 2 binary frame codec | Implemented | CI verified on commit 853e16f | Not accepted | Not deployed |
+| Phase 3 fail-safe primitives | Verified archive source | CI verified on commit 853e16f | Not accepted | Not deployed |
+| Phase 4 operations/metering | Verified archive source | CI verified on commit 853e16f | Not accepted | Not deployed |
+| Phase 5 CI and verification | Implemented | CI verified on commit 853e16f | Not accepted | Not deployed |
+| Phase 6 commercial admission | Verified archive source | CI verified on commit 853e16f | Not accepted | Not deployed |
+| Phase 7 continuity planning | Verified archive source | CI verified on commit 853e16f | Not accepted | Not deployed |
 | Authenticated network service | Missing | Not run | Not accepted | Not deployed |
 | Scheduler and distributed mesh | Missing | Not run | Not accepted | Not deployed |
 | Durable storage and recovery | Missing | Not run | Not accepted | Not deployed |

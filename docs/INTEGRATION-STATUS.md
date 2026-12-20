@@ -4,7 +4,7 @@
 
 | Workstream | Implemented scope | Evidence required for production |
 |---|---|---|
-| Phase 1 — foundational compute | Tracked bounded shape model, f32 tensor construction/add/ReLU/matmul, graph shape inference and validation | Current Rust CI, numerical property tests, target CPU/accelerator benchmarks |
+| Phase 1 — foundational compute | Tracked bounded shape model, f32 tensor construction/add/ReLU/matmul, validated graph IR, and deterministic CPU graph execution for Add/MatMul/ReLU | Current Rust CI, numerical property tests, target CPU/accelerator benchmarks |
 | Phase 2 — protocol foundation | Tracked versioned binary frame codec, strict bounded length parsing, request IDs, message kinds, stream read/write | Authenticated transport, fuzzing, replay policy, dispatcher and integration tests |
 | Phase 3 — fail-safe primitives | Process-local safety transitions, bulkhead, rollback lease/verifier interface, bounded metrics/audit buffer | Durable checkpoint/restore, governance approvals, fault injection, tamper-evident audit |
 | Phase 4 — operations | Tenant quotas, idempotent reservation, usage settlement and event ledger | Durable atomic transactions, billing reconciliation, concurrency and restart tests |
@@ -14,7 +14,7 @@
 
 ## Missing implementation — not represented as complete
 
-1. **Compute runtime:** graph executor, broader CPU kernel coverage, accelerator HAL, precision/quantization, sparse kernels, simulator, telemetry export.
+1. **Compute runtime:** broader graph scheduling/optimization, broader CPU kernel coverage, accelerator HAL, precision/quantization, sparse kernels, simulator, telemetry export.
 2. **Protocol service:** authenticated transport, peer enrollment, request dispatcher, listener lifecycle, quotas, deadlines, backpressure and replay controls.
 3. **DyerMesh:** authenticated node identity, peer discovery, encrypted channels, health/latency exchange, membership, fencing and split-brain protection.
 4. **FabricOS:** intent schema/parser, constraints, placement, scheduling, preemption, dispatch, persistent intent state and reconciliation.
