@@ -18,6 +18,8 @@ pub enum CoreError {
     ShapeOverflow,
     TensorTooLarge { elements: usize, maximum: usize },
     TensorSizeMismatch { expected: usize, actual: usize },
+    InputCountMismatch { expected: usize, actual: usize },
+    InputShapeMismatch { index: usize },
     ShapeMismatch,
     MatmulRequiresMatrices,
     MatmulDimensionMismatch { left: usize, right: usize },
@@ -35,6 +37,8 @@ impl fmt::Display for CoreError {
             Self::ShapeOverflow => write!(f, "tensor element count overflows usize"),
             Self::TensorTooLarge { elements, maximum } => write!(f, "tensor has {elements} elements; maximum is {maximum}"),
             Self::TensorSizeMismatch { expected, actual } => write!(f, "tensor data length {actual} does not match shape element count {expected}"),
+            Self::InputCountMismatch { expected, actual } => write!(f, "compute graph expected {expected} inputs, received {actual}"),
+            Self::InputShapeMismatch { index } => write!(f, "compute graph input {index} has an unexpected shape"),
             Self::ShapeMismatch => write!(f, "tensor shapes are incompatible"),
             Self::MatmulRequiresMatrices => write!(f, "matrix multiplication requires rank-2 tensors"),
             Self::MatmulDimensionMismatch { left, right } => write!(f, "matrix inner dimensions differ: {left} != {right}"),
@@ -190,6 +194,40 @@ impl ComputeGraph {
     pub fn nodes(&self) -> &[GraphNode] { &self.nodes }
     pub fn outputs(&self) -> &[ValueRef] { &self.outputs }
 
+    /// Executes the validated graph using the deterministic f32 CPU reference kernels.
+    pub fn execute(&self, inputs: &[Tensor]) -> Result<Vec<Tensor>, CoreError> {
+        self.validate()?;
+        if inputs.len() != self.inputs.len() {
+            return Err(CoreError::InputCountMismatch { expected: self.inputs.len(), actual: inputs.len() });
+        }
+        for (index, (tensor, expected)) in inputs.iter().zip(&self.inputs).enumerate() {
+            if tensor.shape() != expected {
+                return Err(CoreError::InputShapeMismatch { index });
+            }
+        }
+        let mut values = inputs.to_vec();
+        for node in &self.nodes {
+            let output = match &node.op {
+                GraphOp::Add { left, right } => self.resolve_tensor(&values, *left)?.add(self.resolve_tensor(&values, *right)?)?,
+                GraphOp::MatMul { left, right } => self.resolve_tensor(&values, *left)?.matmul(self.resolve_tensor(&values, *right)?)?,
+                GraphOp::Relu { input } => self.resolve_tensor(&values, *input)?.relu(),
+            };
+            if output.shape() != &node.output_shape {
+                return Err(CoreError::InvalidNodeShape);
+            }
+            values.push(output);
+        }
+        self.outputs.iter().map(|value| self.resolve_tensor(&values, *value).cloned()).collect()
+    }
+
+    fn resolve_tensor<'a>(&self, values: &'a [Tensor], value: ValueRef) -> Result<&'a Tensor, CoreError> {
+        let index = match value {
+            ValueRef::Input(id) => id,
+            ValueRef::Node(id) => self.inputs.len().checked_add(id).ok_or(CoreError::InvalidValueReference)?,
+        };
+        values.get(index).ok_or(CoreError::InvalidValueReference)
+    }
+
     pub fn validate(&self) -> Result<(), CoreError> {
         for (index, node) in self.nodes.iter().enumerate() {
             let inferred = self.infer_op_shape_at(&node.op, index)?;
@@ -309,6 +347,32 @@ mod tests {
         let out = graph.add_node(GraphOp::MatMul { left: a, right: b }).unwrap();
         graph.set_outputs(vec![out]).unwrap();
         assert!(graph.validate().is_ok());
+    }
+
+    #[test]
+    fn graph_executes_matmul_and_relu_on_cpu_reference_backend() {
+        let mut graph = ComputeGraph::new();
+        let left = graph.add_input(Shape::new(vec![2, 2]).unwrap());
+        let right = graph.add_input(Shape::new(vec![2, 1]).unwrap());
+        let product = graph.add_node(GraphOp::MatMul { left, right }).unwrap();
+        let activated = graph.add_node(GraphOp::Relu { input: product }).unwrap();
+        graph.set_outputs(vec![activated]).unwrap();
+        let inputs = [
+            Tensor::new(Shape::new(vec![2, 2]).unwrap(), vec![1.0, 2.0, 3.0, 4.0]).unwrap(),
+            Tensor::new(Shape::new(vec![2, 1]).unwrap(), vec![2.0, 1.0]).unwrap(),
+        ];
+        let outputs = graph.execute(&inputs).unwrap();
+        assert_eq!(outputs.len(), 1);
+        assert_eq!(outputs[0].data(), &[4.0, 10.0]);
+    }
+
+    #[test]
+    fn graph_execution_rejects_wrong_input_shape() {
+        let mut graph = ComputeGraph::new();
+        let input = graph.add_input(Shape::new(vec![2]).unwrap());
+        graph.set_outputs(vec![input]).unwrap();
+        let wrong = Tensor::new(Shape::new(vec![3]).unwrap(), vec![1.0, 2.0, 3.0]).unwrap();
+        assert_eq!(graph.execute(&[wrong]), Err(CoreError::InputShapeMismatch { index: 0 }));
     }
 
     #[test]
