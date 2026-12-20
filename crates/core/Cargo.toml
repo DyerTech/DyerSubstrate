@@ -1,0 +1,13 @@
+[package]
+name = "dyersubstrateos-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "DyerSubstrateOS foundational tensor, shape, and validated compute-graph primitives"
+
+[lib]
+name = "dyersubstrateos_core"
+path = "src/lib.rs"
+
+[dependencies]

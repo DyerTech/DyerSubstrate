@@ -1,0 +1,47 @@
+name: DyerSubstrateOS CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dyersubstrateos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Prepare isolated workspace and verify source integrity
+        run: python scripts/prepare_ci_workspace.py
+      - name: Verify crate structure and dependency policy
+        run: python scripts/verify_workspace.py target/ci-workspace
+      - name: Apply rustfmt to isolated build copy
+        run: cargo fmt --manifest-path target/ci-workspace/Cargo.toml --all
+      - name: Check formatting
+        run: cargo fmt --manifest-path target/ci-workspace/Cargo.toml --all -- --check
+      - name: Check all targets
+        run: cargo check --manifest-path target/ci-workspace/Cargo.toml --workspace --all-targets
+      - name: Test debug profile
+        run: cargo test --manifest-path target/ci-workspace/Cargo.toml --workspace --all-targets
+      - name: Test release profile
+        run: cargo test --manifest-path target/ci-workspace/Cargo.toml --workspace --all-targets --release
+      - name: Run Clippy with warnings denied
+        run: cargo clippy --manifest-path target/ci-workspace/Cargo.toml --workspace --all-targets -- -D warnings
