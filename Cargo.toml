@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/failsafe",
+    "crates/operations",
+    "crates/commercial",
+    "crates/continuity",
+]
+
+[workspace.package]
+edition = "2021"
+license = "LicenseRef-Dyer-Tech-Proprietary"
+authors = ["Matt Dyer / Dyer-Tech"]
