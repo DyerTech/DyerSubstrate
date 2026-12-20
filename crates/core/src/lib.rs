@@ -61,7 +61,7 @@ impl Shape {
         if dimensions.len() > MAX_TENSOR_RANK {
             return Err(CoreError::RankTooLarge { actual: dimensions.len(), maximum: MAX_TENSOR_RANK });
         }
-        if dimensions.iter().any(|&d| d == 0) {
+        if dimensions.contains(&0) {
             return Err(CoreError::ZeroDimension);
         }
         let elements = dimensions.iter().try_fold(1usize, |n, &d| n.checked_mul(d))
