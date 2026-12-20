@@ -1,28 +1,36 @@
-# Integrated architecture boundaries
+# DyerSubstrateOS architecture boundaries
 
 ```text
-DYID identity -> DyerGov policy authorization
-                       |
-                       v
-          SubstrateOS / FabricOS scheduler
-             |          |          |
-             v          v          v
-          failsafe  continuity  commercial
-             |          |          |
-             +-----+----+-----+----+
-                   v          v
-               operations  DyerState adapter
-                   |          |
-                   +-----+----+
-                         v
-             governed audit / signed evidence
+DYID identity authority -> DyerGov policy authority
+                              |
+                              v
+                FabricOS scheduler / dispatcher
+                     |          |          |
+                     v          v          v
+                 core/graph  continuity  commercial
+                     |          |          |
+                     +---- protocol/service ----+
+                                  |
+                         operations / metering
+                                  |
+                      DyerState durable transaction
+                                  |
+                      governed audit / evidence
+
+DyBridge: controlled external ingress/egress boundary.
+DyerMesh: authenticated node transport and membership.
 ```
 
-This diagram expresses intended boundaries, not a claim that all adapters are implemented. The workspace contains four independent Rust libraries. It does not contain the scheduler, DYID, DyerGov, DyerState, DyBridge, or a running daemon.
+The diagram describes target authority boundaries. Only the core, protocol codec, fail-safe, operations, commercial, and continuity libraries are implemented in this workspace.
 
-## Authority rules
-- Authentication and tenant identity belong to DYID.
-- Policy decisions and privileged actions belong to DyerGov.
-- Resource snapshots must carry a trusted generation and be enforced atomically by the scheduler.
-- Metering and recovery records require transactional persistence before becoming authoritative.
-- Receipt canonicalization is deterministic serialization only; signing and verification belong to a vetted cryptographic adapter.
+## Non-duplication rules
+
+- DYID owns identity and authentication decisions.
+- DyerGov owns policy and privileged-action authorization.
+- DyerState owns durable state and transactional records.
+- DyBridge owns controlled external boundary crossings.
+- DyerMesh owns authenticated peer transport and membership.
+- FabricOS owns placement, scheduling and dispatch.
+- SubstrateOS core owns compute representations and execution primitives.
+
+No library may silently impersonate an authority owned by one of these systems.

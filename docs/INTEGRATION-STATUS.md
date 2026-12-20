@@ -1,35 +1,34 @@
-# Integration status and release gates
+# DyerSubstrateOS integration and completion register
 
-## Included source
-- Phase 3 fail-safe crate (revised): included.
-- Phase 4 operations/metering crate (revised): included.
-- Phase 6 commercial/admission crate (revised): included.
-- Phase 7 continuity/assurance crate (revised): included.
-- Phase 5 verification report: represented by integration status and CI gates; no Phase 5 runtime module exists.
+## Implemented in this repository
 
-## Missing source — not reconstructed
-- Phase 1 foundational core implementation is not included in this snapshot.
-- Phase 2 protocol/graph core package is not present in the active source artifacts. Recover its authoritative source before integrating core protocol APIs.
+| Workstream | Implemented scope | Evidence required for production |
+|---|---|---|
+| Phase 1 — foundational compute | Bounded shape model, f32 tensor construction/add/ReLU/matmul, compute graph shape inference and validation | Rust CI, numerical property tests, target CPU/accelerator benchmarks |
+| Phase 2 — protocol foundation | Versioned binary frame codec, strict bounded length parsing, request IDs, message kinds, stream read/write | Authenticated transport adapter, fuzzing, replay policy, dispatch and integration tests |
+| Phase 3 — fail-safe primitives | Process-local state transitions, bulkhead, rollback lease/verifier interface, bounded metrics/audit buffer | Durable checkpoint/restore, governance approvals, fault injection, tamper-evident audit |
+| Phase 4 — operations | Tenant quotas, idempotent reservation, usage settlement and event ledger | Durable atomic transactions, billing reconciliation, concurrency and restart tests |
+| Phase 5 — verification | CI, static checks, test evidence, release gates | Independent security review, fuzz/property/stress evidence and release attestations |
+| Phase 6 — commercial | Entitlements, admission decisions, quote generation | Contract/billing integration, pricing policy review, adversarial authorization tests |
+| Phase 7 — continuity | Priority/reserve planning, recovery state machine, canonical assurance receipt | Real resource fencing, checkpoint restore, signed receipts, chaos testing |
 
-## Defects corrected
-0. GitHub CI exposed a missing Debug implementation on the bulkhead state and deprecation warnings on atomic fetch_update. The idempotent source-correction script adds the Debug implementation, replaces wrapping/deprecated atomic updates with checked compare-exchange loops, and adds an overflow regression test before compilation.
-1. Fail-safe safety sequence, checkpoint ID, and audit sequence use checked atomic updates rather than wrapping arithmetic. Zero-capacity audit buffers do not consume a sequence.
-2. Rollback completion replaces a caller-supplied Boolean with an explicit RestoreVerifier adapter contract. Trust still depends on the configured adapter; this is not cryptographic proof.
-3. Tenant plan revisions cannot lower quota below settled plus reserved usage.
-4. Operations event sequence and checked accounting arithmetic are preflighted before state mutation.
-5. Commercial quote generation revalidates allocation, minimum envelope, tenant, plan, runtime, and accelerator entitlement.
-6. Continuity planning allocates critical work first and protects unused critical reserve from non-critical workloads; regression coverage checks aggregate capacity.
-7. Unsupported assurance receipt schema versions are rejected.
+## Missing implementation — not represented as complete
 
-## Required before production
-- Restore Phase 1/2 core sources and reconcile protocol types and public APIs.
-- Run CI successfully on Linux and Windows; add target-device ARM64 Windows evidence.
-- Add persistent DyerState adapter and crash/restart recovery tests.
-- Add DYID authentication and DyerGov authorization adapters.
-- Add atomic distributed capacity reservation and split-brain/fencing tests.
-- Add durable governed audit records for compliance use.
-- Add vetted signing/verification with protected key storage and rotation.
-- Add protocol/serialization fuzzing, property tests, concurrency stress, fault injection, and independent security review.
-- Verify supply-chain provenance, legal chain of title, dependency policy, and freedom to operate.
+1. **Compute runtime:** graph execution engine, executor, CPU kernel coverage, accelerator HAL, precision/quantization, sparse kernels, simulator, telemetry export.
+2. **Protocol service:** authenticated transport, peer enrollment, request dispatcher, listener lifecycle, quotas, deadlines, backpressure and replay controls.
+3. **DyerMesh:** authenticated node identity, peer discovery, encrypted channels, health/latency exchange, membership, fencing and split-brain protection.
+4. **FabricOS:** intent schema/parser, constraints, placement, scheduling, preemption, dispatch, persistent intent state and reconciliation.
+5. **Storage:** content-addressed objects, integrity checks, durable snapshots, retention and replication under DyerState authority.
+6. **Training Hub:** actual autograd, optimizer, model/expert registry, training loop, federated aggregation, privacy accounting and verifiable contributions.
+7. **Production service:** authenticated local API, operator UI, telemetry, audit export, rate limits, graceful drain, installer, backup/restore and operational runbooks.
+8. **Revenue operations:** durable metering, entitlement enforcement at execution, invoice ledger, subscription lifecycle, reconciliation, tax/accounting exports and abuse controls.
+9. **Release security:** signed provenance, protected key custody/rotation, SBOM, reproducible builds, dependency/license checks, vulnerability policy and release signing.
+10. **Deployment validation:** actual Windows ARM64 device, Android companion boundary, offline installation, upgrade/rollback, crash recovery and sustained-load evidence.
 
-A successful unit-test suite does not establish production readiness or flawless operation.
+## Source-of-truth rules
+
+- Tracked source files are canonical.
+- CI must never extract an archive over tracked source or rewrite source before compiling.
+- Release archives are generated from the tested source commit and checked against a manifest.
+- No phase is marked complete based on a plan, README, or generated code alone.
+- Completion requires source review, compiler/test evidence, security acceptance, and deployment evidence appropriate to the subsystem.

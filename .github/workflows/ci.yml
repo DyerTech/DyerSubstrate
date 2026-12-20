@@ -23,20 +23,21 @@ jobs:
         os: [ubuntu-latest, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Checkout
+      - name: Checkout tracked source
         uses: actions/checkout@v4
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Verify and restore integrated source bundle
-        run: python scripts/restore_workspace.py
-      - name: Format workspace
-        run: cargo fmt --all
-      - name: Compile and run all tests
+      - name: Verify workspace structure and dependency policy
+        run: python scripts/verify_workspace.py
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check all targets
+        run: cargo check --workspace --all-targets
+      - name: Test debug profile
         run: cargo test --workspace --all-targets
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets
-      - name: Verify no runtime dependencies
-        shell: bash
-        run: python3 scripts/verify_workspace.py
+      - name: Test release profile
+        run: cargo test --workspace --all-targets --release
+      - name: Run Clippy with warnings denied
+        run: cargo clippy --workspace --all-targets -- -D warnings

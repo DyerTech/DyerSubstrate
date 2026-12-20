@@ -1,25 +1,42 @@
 from pathlib import Path
-import re
+import tomllib
 
-root = Path(__file__).resolve().parents[1]
-expected = {
-    "failsafe": root / "crates/failsafe/src/lib.rs",
-    "operations": root / "crates/operations/src/lib.rs",
-    "commercial": root / "crates/commercial/src/lib.rs",
-    "continuity": root / "crates/continuity/src/lib.rs",
-}
-checks = {}
-for name, path in expected.items():
-    checks[f"{name} source exists"] = path.is_file() and path.stat().st_size > 1000
-    test_path = root / "crates" / name / "tests"
-    checks[f"{name} tests exist"] = path.is_file() and ("#[test]" in path.read_text(encoding="utf-8") or (test_path.is_dir() and any("#[test]" in f.read_text(encoding="utf-8") for f in test_path.glob("*.rs"))))
-manifest_text = "\n".join(p.read_text(encoding="utf-8") for p in (root / "crates").glob("*/Cargo.toml"))
-checks["no runtime dependency declarations"] = not re.search(r"(?m)^\s*[A-Za-z0-9_-]+\s*=\s*\{?\s*version\s*=", manifest_text)
-checks["workspace CI exists"] = (root / ".github/workflows/ci.yml").is_file()
-checks["missing phase 2 documented"] = "Phase 2" in (root / "docs/INTEGRATION-STATUS.md").read_text(encoding="utf-8")
-checks["proprietary IP notice exists"] = "Matt Dyer / Dyer-Tech" in (root / "docs/IP-PROVENANCE.md").read_text(encoding="utf-8")
-for label, passed in checks.items():
-    print(("PASS" if passed else "FAIL") + " " + label)
-if not all(checks.values()):
-    raise SystemExit(1)
-print(f"{sum(checks.values())}/{len(checks)} workspace static checks passed")
+ROOT = Path(__file__).resolve().parents[1]
+EXPECTED = ("core", "protocol", "failsafe", "operations", "commercial", "continuity")
+failures = []
+
+def require(condition, message):
+    if not condition:
+        failures.append(message)
+        print("FAIL " + message)
+    else:
+        print("PASS " + message)
+
+workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+members = set(workspace["workspace"]["members"])
+require(members == {f"crates/{name}" for name in EXPECTED}, "workspace members exactly match the reviewed crate set")
+
+for name in EXPECTED:
+    crate = ROOT / "crates" / name
+    manifest_path = crate / "Cargo.toml"
+    source_path = crate / "src" / "lib.rs"
+    require(manifest_path.is_file(), f"{name}: manifest exists")
+    require(source_path.is_file() and source_path.stat().st_size > 500, f"{name}: source exists and is non-trivial")
+    if manifest_path.is_file():
+        manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+        require(not manifest.get("dependencies"), f"{name}: no runtime dependencies")
+        require(not manifest.get("dev-dependencies"), f"{name}: no development dependencies")
+    if source_path.is_file():
+        source = source_path.read_text(encoding="utf-8")
+        require("#![forbid(unsafe_code)]" in source, f"{name}: unsafe Rust forbidden")
+        require("todo!(" not in source and "unimplemented!(" not in source, f"{name}: no executable stubs")
+        require("#[test]" in source or any("#[test]" in p.read_text(encoding="utf-8") for p in (crate / "tests").glob("*.rs")), f"{name}: executable tests present")
+
+require((ROOT / ".github" / "workflows" / "ci.yml").is_file(), "cross-platform CI workflow exists")
+require(not (ROOT / "scripts" / "restore_workspace.py").exists(), "CI does not restore or overwrite source from an archive")
+require(not (ROOT / "scripts" / "apply_source_fixes.py").exists(), "CI does not patch source before compilation")
+require("Matt Dyer / Dyer-Tech" in (ROOT / "NOTICE.txt").read_text(encoding="utf-8"), "Dyer-Tech rights notice is present")
+
+if failures:
+    raise SystemExit(f"{len(failures)} workspace verification failure(s)")
+print("All workspace structure checks passed.")

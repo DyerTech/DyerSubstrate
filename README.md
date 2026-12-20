@@ -1,46 +1,52 @@
-# DyerSubstrateOS — Integrated Engineering Workspace
+# DyerSubstrateOS — Dyer-Tech engineering workspace
 
-**Dyer-Tech proprietary engineering repository**  
-Owner/authorship assertion: Matt Dyer / Dyer-Tech  
-Integration candidate: 0.7.1-rc.1  
-Rust edition: 2021  
-Runtime dependencies: none declared
+**Owner/authorship assertion:** Matt Dyer / Dyer-Tech  
+**Candidate line:** 0.8.0 integration candidate  
+**Rust edition:** 2021  
+**Runtime dependencies:** none declared in the included crates
 
-## Scope
+## Current workspace
 
-This workspace integrates source artifacts actually available for Phases 3, 4, 6, and 7:
+| Crate | Scope |
+|---|---|
+| `dyersubstrateos-core` | Bounded tensor shapes, f32 tensor operations, and validated compute-graph IR |
+| `dyersubstrateos-protocol` | Versioned binary frame codec with strict size, length, version, and message-kind validation |
+| `dyer-substrateos-failsafe` | Process-local safety state, bulkhead permits, rollback lease contract, bounded telemetry |
+| `dyersubstrateos-operations` | Process-local tenant quota reservations and usage metering |
+| `dyersubstrateos-commercial` | Feature entitlements, admission evaluation, deterministic quotation |
+| `dyersubstrateos-continuity` | Critical-reserve planning, constrained recovery workflow, canonical assurance receipt encoding |
 
-| Crate | Increment | Responsibility |
-|---|---:|---|
-| dyer-substrateos-failsafe | 0.3.1 | Process-local safety state, bulkhead permits, rollback lease coordination, bounded telemetry |
-| dyersubstrateos-operations | 0.4.1 | Tenant quota reservation, usage metering, settlement arithmetic |
-| dyersubstrateos-commercial | 0.6.1 | Feature entitlements, admission evaluation, deterministic quotes |
-| dyersubstrateos-continuity | 0.7.1 | Critical-reserve planning, constrained recovery workflow, canonical assurance receipt encoding |
+## Build and verify
 
-Phase 2's core protocol/graph package and the original Phase 1 core implementation were not present in the available source artifacts and are intentionally not fabricated. Phase 5 is a verification/reporting increment, not a runtime crate. Canonical crate source is in artifacts/dyersubstrateos-source-0.7.1-rc1.tar.xz.
+The checked-in Rust source is authoritative. CI compiles it directly; no archive extraction or source-rewriting step is permitted.
 
-## Restore, build, and test
+```sh
+python scripts/verify_workspace.py
+cargo fmt --all -- --check
+cargo check --workspace --all-targets
+cargo test --workspace --all-targets
+cargo test --workspace --all-targets --release
+cargo clippy --workspace --all-targets -- -D warnings
+```
 
-The source archive is SHA-256 verified and safely restored before compilation:
+CI executes these gates on Linux x64, Windows x64, and Windows ARM64.
 
-    python scripts/restore_workspace.py
-    cargo fmt --all
-    cargo test --workspace --all-targets
-    cargo clippy --workspace --all-targets
+## Scope and release status
 
-CI runs formatting, tests, and Clippy on Linux x64, Windows x64, and Windows ARM64. See docs/CI-RESULTS.md for the completed verification record.
+This repository now includes foundational compute and protocol codec libraries alongside the Phase 3, 4, 6, and 7 increments. Phase 5 remains a verification and assurance workstream, not a separate runtime crate.
+
+The protocol crate implements framing and message-kind validation only. It does not implement a listener, peer authentication, encryption, replay defense, request dispatch, or a complete graph serializer. The core crate implements f32 CPU reference tensor primitives and graph validation only. It does not implement the full HAL, accelerator backends, precision controller, sparse kernels, simulator, automatic differentiation, optimizer, tokenizer, or model runtime.
+
+The current workspace is not yet a complete DyerSubstrateOS service. Missing production integrations include durable DyerState transactions, DYID authentication, DyerGov authorization, DyBridge-controlled external boundaries, scheduler/placement/dispatch, authenticated mesh, distributed consensus/fencing, model registry/serving, federated training, service APIs/UI, deployment installers, signed release artifacts, and device-level recovery validation.
 
 ## Security boundaries
 
-- These crates are local/process-level libraries, not a distributed runtime or OS supervisor.
-- No crate replaces DYID authentication, DyerGov authorization, DyerState durability, or DyBridge controls.
-- No crate performs cryptographic signing. Canonical bytes are serialization inputs, not signatures or proof of truth.
-- No crate claims durable rollback, process checkpointing, cross-node consensus, or production SLA enforcement.
-- Capacity decisions require a durable atomic scheduler/reservation authority to prevent stale-snapshot over-admission.
-- The operations ledger is process-local and volatile until integrated with a reviewed DyerState adapter.
+- No unsafe Rust is permitted in the included crates.
+- No custom cryptography is implemented. Authentication and signing must use independently reviewed cryptographic implementations and protected key custody.
+- Process-local locks are not distributed consistency.
+- In-memory audit/operations records are not durable or tamper-evident evidence.
+- A passing CI run is necessary but not sufficient for production release.
 
-This is an integration candidate, not a production release. Device-specific OEM behavior, crash recovery, distributed consensus, persistence, authorization, signing, security review, and deployment remain separate acceptance gates.
+## IP and provenance
 
-## IP notice
-
-Copyright (c) 2026 Matt Dyer / Dyer-Tech. All rights reserved. This notice records a rights assertion; it does not independently establish patentability, novelty, freedom to operate, or legal chain of title. See docs/IP-PROVENANCE.md.
+Copyright (c) 2026 Matt Dyer / Dyer-Tech. All rights reserved. This is an ownership assertion for independently authored Dyer-Tech contributions, not a legal determination of patentability, novelty, non-infringement, or chain of title. See `docs/IP-PROVENANCE.md`.
