@@ -29,7 +29,7 @@ pub enum MessageKind {
 
 impl TryFrom<u16> for MessageKind {
     type Error = FrameError;
-    fn try_from(value: u16) -> Result<Self, Self::Error> {
+    fn try_from(value: u16) -> Result<Self, FrameError> {
         match value {
             1 => Ok(Self::Hello),
             2 => Ok(Self::Ping),
@@ -113,17 +113,27 @@ impl Frame {
     /// Decodes exactly one frame. Extra bytes are rejected rather than silently
     /// ignored; stream transports should use read_frame for concatenated frames.
     pub fn decode(input: &[u8]) -> Result<Self, FrameError> {
-        if input.len() < 4 { return Err(FrameError::Truncated); }
+        if input.len() < 4 {
+            return Err(FrameError::Truncated);
+        }
         let body_len = u32::from_be_bytes([input[0], input[1], input[2], input[3]]) as usize;
-        if body_len < HEADER_BYTES { return Err(FrameError::InvalidLength); }
+        if body_len < HEADER_BYTES {
+            return Err(FrameError::InvalidLength);
+        }
         if body_len > MAX_FRAME_BYTES {
             return Err(FrameError::FrameTooLarge { actual: body_len, maximum: MAX_FRAME_BYTES });
         }
         let expected = 4usize.checked_add(body_len).ok_or(FrameError::InvalidLength)?;
-        if input.len() < expected { return Err(FrameError::Truncated); }
-        if input.len() != expected { return Err(FrameError::InvalidLength); }
+        if input.len() < expected {
+            return Err(FrameError::Truncated);
+        }
+        if input.len() != expected {
+            return Err(FrameError::InvalidLength);
+        }
         let version = u16::from_be_bytes([input[4], input[5]]);
-        if version != PROTOCOL_VERSION { return Err(FrameError::UnsupportedVersion(version)); }
+        if version != PROTOCOL_VERSION {
+            return Err(FrameError::UnsupportedVersion(version));
+        }
         let kind_raw = u16::from_be_bytes([input[6], input[7]]);
         let kind = MessageKind::try_from(kind_raw)?;
         let request_id = u64::from_be_bytes(input[8..16].try_into().map_err(|_| FrameError::Truncated)?);
@@ -138,7 +148,9 @@ pub fn read_frame<R: Read>(reader: &mut R) -> Result<Frame, FrameError> {
     let mut prefix = [0u8; 4];
     reader.read_exact(&mut prefix).map_err(map_io)?;
     let body_len = u32::from_be_bytes(prefix) as usize;
-    if body_len < HEADER_BYTES { return Err(FrameError::InvalidLength); }
+    if body_len < HEADER_BYTES {
+        return Err(FrameError::InvalidLength);
+    }
     if body_len > MAX_FRAME_BYTES {
         return Err(FrameError::FrameTooLarge { actual: body_len, maximum: MAX_FRAME_BYTES });
     }
@@ -155,8 +167,11 @@ pub fn write_frame<W: Write>(writer: &mut W, frame: &Frame) -> Result<(), FrameE
 }
 
 fn map_io(error: std::io::Error) -> FrameError {
-    if error.kind() == std::io::ErrorKind::UnexpectedEof { FrameError::Truncated }
-    else { FrameError::Io(error.to_string()) }
+    if error.kind() == std::io::ErrorKind::UnexpectedEof {
+        FrameError::Truncated
+    } else {
+        FrameError::Io(error.to_string())
+    }
 }
 
 #[cfg(test)]
